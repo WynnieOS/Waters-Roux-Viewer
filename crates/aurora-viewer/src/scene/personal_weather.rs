@@ -42,11 +42,7 @@ pub fn append(out: &mut Vec<ParticleInstance>, weather: &WeatherSettings, camera
     };
     let n = (budget as f32 * fall).round() as u32;
     let speed = if snow { 1.7 } else { 17.0 };
-    let size = if snow {
-        0.12 * weather.flake_scale()
-    } else {
-        0.022
-    };
+    let size = if snow { 0.12 * weather.flake_scale() } else { 0.022 };
     if !size.is_finite() {
         return;
     }
