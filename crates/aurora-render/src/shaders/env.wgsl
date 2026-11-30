@@ -686,6 +686,33 @@ fn terrain_material(in: TerrainPbrOut, dx: vec3<f32>, dy: vec3<f32>, blend_dx: v
     return result;
 }
 
+// Rain collects in shallow terrain bowls. The height field is the same
+// camera-local terrain sample used by the water effects, kept available even
+// when their visible simulation is switched off.
+fn weather_puddle(world_pos: vec3<f32>) -> f32 {
+    let rain = clamp(frame.weather_trail.y, 0.0, 1.0);
+    if (rain <= 0.001 || frame.weather_params.y > 0.001
+        || (frame.weather_flags.x & 1u) == 0u || water_fx.area.z <= 0.0) {
+        return 0.0;
+    }
+    let distance_to_eye = distance(world_pos, frame.camera_pos.xyz);
+    if (distance_to_eye >= frame.weather_params.x) {
+        return 0.0;
+    }
+    let step = max(water_fx.area.z / 64.0, 0.75);
+    let bed = water_fx_bed(world_pos.xy).x;
+    let east = water_fx_bed(world_pos.xy + vec2<f32>(step, 0.0)).x;
+    let west = water_fx_bed(world_pos.xy - vec2<f32>(step, 0.0)).x;
+    let north = water_fx_bed(world_pos.xy + vec2<f32>(0.0, step)).x;
+    let south = water_fx_bed(world_pos.xy - vec2<f32>(0.0, step)).x;
+    let average = (east + west + north + south) * 0.25;
+    let depression = max(average - bed, 0.0);
+    let rim = max(max(east, west), max(north, south)) - bed;
+    let basin = smoothstep(0.025, 0.32, depression) * smoothstep(0.05, 0.42, rim);
+    let fade = 1.0 - smoothstep(frame.weather_params.x * 0.82, frame.weather_params.x, distance_to_eye);
+    return clamp(basin * rain * fade * 1.35, 0.0, 1.0);
+}
+
 fn terrain_color(in: TerrainOut) -> vec3<f32> {
     let rec = records[in.record];
     // uv is region-space meters; detail textures repeat every uv_st.x meters
@@ -712,8 +739,9 @@ fn terrain_color(in: TerrainOut) -> vec3<f32> {
     if(water_fx_on(1024u)) {
         let level=water_fx_bed(in.world_pos.xy).y;
         wet=(1.0-smoothstep(0.05,0.45,in.world_pos.z-level))*smoothstep(-2.0,-0.1,in.world_pos.z-level);
-        albedo*=1.0-wet*0.32;
     }
+    wet = max(wet, weather_puddle(in.world_pos));
+    albedo *= 1.0 - wet * 0.32;
     let n = normalize(in.normal);
     let v = normalize(frame.camera_pos.xyz - in.world_pos);
     let dist = distance(in.world_pos, frame.camera_pos.xyz);
@@ -753,25 +781,27 @@ fn terrain_pbr_shaded(in: TerrainPbrOut) -> Shaded {
     let dist = distance(in.world_pos, frame.camera_pos.xyz);
     let sh = sun_shadow(in.world_pos, geo, dist, in.clip.xy);
     let metal = clamp(material.orm.b, 0.0, 1.0);
-    // pbrterrainF.glsl writes the material's ORM unchanged. Broadening its
-    // roughness from normal derivatives washes out terrain relief.
-    let rough = clamp(material.orm.g, 0.03, 1.0);
+    // Rain-polished terrain keeps its relief but gains a tighter highlight in
+    // shallow bowls. The underlying material remains unchanged when dry.
+    let rain_wet = weather_puddle(in.world_pos);
+    let base_color = material.color.rgb * (1.0 - rain_wet * 0.25);
+    let rough = mix(clamp(material.orm.g, 0.03, 1.0), 0.08, rain_wet);
     let ao = select(1.0, material.orm.r, frame.sky_ll.z > 0.5);
     // pbrterrainF.glsl writes its emissive only with HAS_EMISSIVE
     let emissive = select(material.emissive, vec3<f32>(0.0), deferred_emissive_off());
     var color: vec3<f32>;
     if (is_classic_sky()) {
         let a = ll_atmos(in.world_pos - frame.camera_pos.xyz);
-        color = (ll_classic_pbr(material.color.rgb, metal, rough, ao, n, v, in.world_pos, sh, in.clip.xy, a)
+        color = (ll_classic_pbr(base_color, metal, rough, ao, n, v, in.world_pos, sh, in.clip.xy, a)
             + emissive) * ll_final_scale()
-            + ll_classic_pbr_local(material.color.rgb, metal, rough, n, v, in.world_pos, in.clip.xy);
-        color = ll_haze(color + material.color.rgb * water_caustics(in.world_pos, n), a);
+            + ll_classic_pbr_local(base_color, metal, rough, n, v, in.world_pos, in.clip.xy);
+        color = ll_haze(color + base_color * water_caustics(in.world_pos, n), a);
         if (camera_underwater() || (water_fx_on(256u) && in.world_pos.z < camera_water_level())) {
             color = apply_fog(color * water_scene_light(in.world_pos), in.world_pos);
         }
     } else {
-        color = shade_pbr(material.color.rgb, metal, rough, ao, n, v, in.world_pos, sh, in.clip.xy, false) + emissive;
-        color += material.color.rgb * water_caustics(in.world_pos, n);
+        color = shade_pbr(base_color, metal, rough, ao, n, v, in.world_pos, sh, in.clip.xy, false) + emissive;
+        color += base_color * water_caustics(in.world_pos, n);
         color = apply_fog(color * water_scene_light(in.world_pos), in.world_pos);
     }
     color = debug_view(color, in.world_pos, n, dist, in.clip.xy);

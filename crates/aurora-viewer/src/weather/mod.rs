@@ -379,6 +379,7 @@ impl WeatherSettings {
         let snowing = self.snowing();
         aurora_render::RainLook {
             puddles: if snowing { self.snow_settles } else { self.puddles },
+            rain: self.rain(),
             distance: if snowing {
                 self.snow_distance.clamp(*SNOW_DISTANCE.start(), *SNOW_DISTANCE.end())
             } else {

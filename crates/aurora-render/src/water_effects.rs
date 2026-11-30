@@ -506,7 +506,6 @@ impl WaterGpu {
         };
         queue.write_buffer(&self.uniform, 0, bytemuck::bytes_of(&u));
         if valid_ground
-            && flags != 0
             && self
                 .ground_snapshot
                 .as_ref()

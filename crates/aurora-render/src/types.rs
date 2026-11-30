@@ -1303,6 +1303,8 @@ pub struct OverlayEffect {
 pub struct RainLook {
     /// Puddles gather on level ground; in snow, the snow settles.
     pub puddles: bool,
+    /// Rain strength (0..1); snow never wets the ground.
+    pub rain: f32,
     /// How far the wet ground and its puddles are drawn (m); in snow, the
     /// snow lying.
     pub distance: f32,
@@ -1382,6 +1384,7 @@ impl Default for RainLook {
     fn default() -> Self {
         Self {
             puddles: true,
+            rain: 0.0,
             distance: 38.0,
             wind: [0.0; 2],
             drift: [0.0; 2],
