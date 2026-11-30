@@ -177,14 +177,15 @@ impl Effects {
         eye: Vec3,
         time: f32,
         settings: WaterEffects,
+        weather_ground: bool,
     ) -> (Vec<WaterEvent>, Vec<WaterEvent>, WaterGround) {
-        if self.region != world.main_region || settings.flags() == 0 {
+        if self.region != world.main_region || (settings.flags() == 0 && !weather_ground) {
             *self = Self {
                 region: world.main_region,
                 ..Default::default()
             };
         }
-        if settings.flags() == 0 {
+        if settings.flags() == 0 && !weather_ground {
             return Default::default();
         }
         self.geometry = (settings.waves || settings.interactions).then_some(settings.quality);
@@ -395,9 +396,9 @@ impl Scene {
         }
     }
 
-    pub fn update_water_effects(&mut self, world: &World, eye: Vec3, time: f32, settings: WaterEffects) {
+    pub fn update_water_effects(&mut self, world: &World, eye: Vec3, time: f32, settings: WaterEffects, weather_ground: bool) {
         let mut effects = std::mem::take(&mut self.water_effects);
-        let (events, contacts, ground) = effects.update(self, world, eye, time, settings);
+        let (events, contacts, ground) = effects.update(self, world, eye, time, settings, weather_ground);
         self.water_effects = effects;
         self.lists.water_events = events;
         self.lists.water_contacts = contacts;
