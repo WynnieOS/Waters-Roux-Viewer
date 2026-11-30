@@ -5747,7 +5747,7 @@ impl Backend {
             weather.trail_extent,
             weather.trail_centre[0],
         ];
-        u.weather_trail = [weather.trail_centre[1], 0.0, 0.0, 0.0];
+        u.weather_trail = [weather.trail_centre[1], weather.rain, 0.0, 0.0];
         let weather_bits = (weather.puddles as u32)
             | ((weather.snow_settles as u32) << 1)
             | ((weather.footprints as u32) << 2)
