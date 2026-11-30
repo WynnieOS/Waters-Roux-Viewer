@@ -396,14 +396,7 @@ impl Scene {
         }
     }
 
-    pub fn update_water_effects(
-        &mut self,
-        world: &World,
-        eye: Vec3,
-        time: f32,
-        settings: WaterEffects,
-        weather_ground: bool,
-    ) {
+    pub fn update_water_effects(&mut self, world: &World, eye: Vec3, time: f32, settings: WaterEffects, weather_ground: bool) {
         let mut effects = std::mem::take(&mut self.water_effects);
         let (events, contacts, ground) = effects.update(self, world, eye, time, settings, weather_ground);
         self.water_effects = effects;

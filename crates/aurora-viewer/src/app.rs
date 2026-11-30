@@ -10583,8 +10583,7 @@ impl App {
                 self.camera.position,
                 world_clock(),
                 self.settings.water_effects.render(),
-                self.weather_now.enabled
-                    && (self.weather_now.rain() > 0.0 || self.weather_now.snowing() || self.weather_now.snow_settles),
+                self.weather_now.enabled && (self.weather_now.rain() > 0.0 || self.weather_now.snowing() || self.weather_now.snow_settles),
             );
         }
         // particles
