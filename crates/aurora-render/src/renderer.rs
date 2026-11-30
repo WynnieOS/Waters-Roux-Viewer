@@ -5741,7 +5741,12 @@ impl Backend {
         let weather = &f.weather;
         u.weather_params = [weather.distance, weather.snow, weather.memory_reach, weather.snow_distance];
         u.weather_wind = [weather.wind[0], weather.wind[1], weather.drift[0], weather.drift[1]];
-        u.weather_snow = [weather.deep_reach, weather.snow_lying, weather.trail_extent, weather.trail_centre[0]];
+        u.weather_snow = [
+            weather.deep_reach,
+            weather.snow_lying,
+            weather.trail_extent,
+            weather.trail_centre[0],
+        ];
         u.weather_trail = [weather.trail_centre[1], 0.0, 0.0, 0.0];
         let weather_bits = (weather.puddles as u32)
             | ((weather.snow_settles as u32) << 1)
