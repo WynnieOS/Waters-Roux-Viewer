@@ -64,7 +64,6 @@ pub mod sounds;
 // Weather audio processors have matching licensed OGG assets and are compiled
 // independently before the in-world weather loop is connected.
 pub mod personal_weather;
-pub mod rain_ground;
 #[allow(dead_code)]
 pub mod rain_sound;
 pub mod still_check;
@@ -826,8 +825,6 @@ pub struct Scene {
     pub banlines: banlines::BanLines,
     pub portals: portals::Portals,
     pub particles: particles::ParticleManager,
-    /// Local rain's terrain-height cache, supplied to the renderer for puddles.
-    pub rain_ground: rain_ground::RainGroundCache,
     /// Bundled swimming fallback for our own rendering only. Its private ID
     /// is never sent in AgentAnimation; remote viewers receive a real asset.
     pub movement_preview: Option<crate::world::PlayingAnimation>,
@@ -1520,7 +1517,6 @@ impl Scene {
             banlines: banlines::BanLines::default(),
             portals: portals::Portals::default(),
             particles: particles::ParticleManager::default(),
-            rain_ground: rain_ground::RainGroundCache::default(),
             movement_preview: None,
             paused_skeletons: HashSet::new(),
             pause_all_skeletons: false,

@@ -9392,13 +9392,6 @@ impl App {
         self.update_movement();
         // The user's switches are applied before every visual/audio frame.
         self.weather_now = self.settings.weather.in_effect();
-        // Terrain sampling feeds the renderer's puddle pass. It is local-only
-        // and is cleared as soon as rain or the in-world scene is inactive.
-        self.scene.update_rain_ground(
-            &self.world,
-            self.camera.position,
-            self.in_world() && self.weather_now.puddles && self.weather_now.rain() > 0.0,
-        );
         self.update_audio();
         self.update_wind_sound(dt);
         let mut late_camera_frame = None;
