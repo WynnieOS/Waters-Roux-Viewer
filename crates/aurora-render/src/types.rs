@@ -1504,6 +1504,8 @@ pub struct FrameParams {
     pub clear_color: Vec4,
     pub sky: SkyParams,
     pub water: WaterParams,
+    /// Personal weather state for the renderer (local-only; never sent to the simulator).
+    pub weather: RainLook,
     pub mirror: Option<MirrorParams>,
     pub probes: ProbeFrame,
     /// Debug: triangle edges over the scene.

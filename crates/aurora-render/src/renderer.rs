@@ -166,6 +166,16 @@ struct FrameU {
     /// x: material texture mip bias (FSR); y: main-view optional
     /// shadow-marched atmospheric sun-scattering strength (zero for captures).
     tex_lod: [f32; 4],
+    /// Personal weather parameters; must match the tail of Frame in common.wgsl.
+    weather_params: [f32; 4],
+    weather_wind: [f32; 4],
+    weather_snow: [f32; 4],
+    weather_trail: [f32; 4],
+    weather_flags: [u32; 4],
+    weather_lightning: [f32; 4],
+    weather_aurora: [f32; 4],
+    weather_stamps: [[f32; 4]; SNOW_STAMPS],
+    weather_stamp_z: [[f32; 4]; SNOW_STAMPS / 4],
 }
 
 /// Must match `ShadowParams` in object.wgsl.
@@ -5728,6 +5738,30 @@ impl Backend {
         let mut u = FrameU::zeroed();
         u.selection_color = f.selection_color;
         u.rez_gradient = f.rez_gradient;
+        let weather = &f.weather;
+        u.weather_params = [weather.distance, weather.snow, weather.memory_reach, weather.snow_distance];
+        u.weather_wind = [weather.wind[0], weather.wind[1], weather.drift[0], weather.drift[1]];
+        u.weather_snow = [weather.deep_reach, weather.snow_lying, weather.trail_extent, weather.trail_centre[0]];
+        u.weather_trail = [weather.trail_centre[1], 0.0, 0.0, 0.0];
+        let weather_bits = (weather.puddles as u32)
+            | ((weather.snow_settles as u32) << 1)
+            | ((weather.footprints as u32) << 2)
+            | ((weather.ice as u32) << 3)
+            | ((weather.deep_snow as u32) << 4)
+            | ((weather.clean as u32) << 5)
+            | ((weather.fill as u32) << 6);
+        u.weather_flags = [
+            weather_bits,
+            weather.quality,
+            weather.snow_detail,
+            weather.snow_stamp_count.min(SNOW_STAMPS as u32),
+        ];
+        u.weather_lightning = weather.lightning;
+        u.weather_aurora = weather.aurora;
+        u.weather_stamps = weather.snow_stamps;
+        for (i, z) in weather.snow_stamp_z.iter().enumerate() {
+            u.weather_stamp_z[i / 4][i % 4] = *z;
+        }
         u.view_proj = vp.to_cols_array_2d();
         u.inv_view_proj = vp.inverse().to_cols_array_2d();
         u.inv_view_proj_rot = inv_view_proj_rot(f.proj, view).to_cols_array_2d();

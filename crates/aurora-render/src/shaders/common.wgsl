@@ -114,6 +114,16 @@ struct Frame {
     motion_reproj: mat4x4<f32>,
     photo: vec4<f32>,           // the main view of a photo tile: its part of the photo (left, top, width, height); zero otherwise
     tex_lod: vec4<f32>,         // x: FSR mip bias; y: main-view shadowed god-rays intensity, 0 on other passes
+    // Personal weather (weather/mod.rs RainLook), shared with every render pass.
+    weather_params: vec4<f32>,  // puddle/snow distance, flake scale, wet-memory reach, snow reach
+    weather_wind: vec4<f32>,    // wind xy, accumulated drop drift xy
+    weather_snow: vec4<f32>,   // deep reach, minimum lying snow, trail extent, trail centre x
+    weather_trail: vec4<f32>,  // trail centre y
+    weather_flags: vec4<u32>,  // x flags, y quality, z snow detail slot, w stamp count
+    weather_lightning: vec4<f32>,
+    weather_aurora: vec4<f32>,
+    weather_stamps: array<vec4<f32>, 16>,
+    weather_stamp_z: array<vec4<f32>, 4>,
 };
 
 // frame.features.x: "HDR and Emissive" off, the Legacy Viewer's G-buffer has

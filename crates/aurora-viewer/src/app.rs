@@ -10759,6 +10759,7 @@ impl App {
             clear_color: Vec4::new(env.fog_color.x, env.fog_color.y, env.fog_color.z, 1.0),
             sky: env.sky,
             water: env.water,
+            weather: self.weather_now.rain_look(&self.weather_wind),
             mirror,
             probes,
             wireframe: self.settings.debug.wireframe && !self.world.rlva.has("viewwireframe") && !self.world.rlva_has_locked_hud(),
